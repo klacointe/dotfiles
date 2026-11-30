@@ -1,0 +1,15 @@
+id = "wttj.agent-meta"
+name = "Agent meta"
+version = "0.1.0"
+min_herdr_version = "0.9.0"
+description = "Report project, branch and Linear ticket on every agent pane for the sidebar rows"
+platforms = ["linux"]
+
+# Startup hooks are one-shot, so loop.sh keeps itself running (single instance, stops when herdr is gone).
+[[startup]]
+command = ["bash", "loop.sh"]
+
+# Gives a new agent its rows at once instead of waiting for the next tick.
+[[events]]
+on = "pane.agent_detected"
+command = ["bash", "report.sh"]

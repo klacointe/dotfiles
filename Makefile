@@ -66,6 +66,7 @@ symlinks:
 		herdr plugin link ~/dotfiles/herdr/plugins/review-queue; \
 		herdr plugin link ~/dotfiles/herdr/plugins/tab-titles; \
 		herdr plugin link ~/dotfiles/herdr/plugins/pinned-spaces; \
+		herdr plugin link ~/dotfiles/herdr/plugins/agent-meta; \
 	else \
 		echo "herdr not installed, skipping integrations"; \
 	fi

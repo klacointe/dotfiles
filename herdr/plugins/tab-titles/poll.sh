@@ -4,7 +4,8 @@
 #
 # Lifecycle (herdr startup hooks are one-shot, so this is deliberately self-limiting):
 #   - single instance: a lock file makes extra copies exit immediately
-#   - stops when the herdr server stops answering (3 failed checks in a row) or on TERM/INT/HUP
+#   - tolerates a slow herdr restart: stops only after GRACE_SECONDS (default 120) without a working herdr
+#     server, or on TERM/INT/HUP
 #   - never leaves a child behind: the sleep is waited on and killed in the trap
 set -uo pipefail
 
@@ -12,6 +13,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 herdr_bin="${HERDR_BIN_PATH:-herdr}"
 state="${HERDR_PLUGIN_STATE_DIR:-$HOME/.cache/herdr-tab-titles}"
 interval="${POLL_SECONDS:-2}"
+grace="${GRACE_SECONDS:-120}"
 mkdir -p "$state"
 
 exec 8>"$state/poll.lock"
@@ -26,14 +28,14 @@ cleanup() {
 }
 trap cleanup TERM INT HUP EXIT
 
-fails=0
+down_since=""
 while true; do
   if "$herdr_bin" workspace list >/dev/null 2>&1; then
-    fails=0
+    down_since=""
     bash "$here/retitle.sh" >/dev/null 2>&1
   else
-    fails=$((fails + 1))
-    [ "$fails" -ge 3 ] && break   # server is gone: stop
+    [ -z "$down_since" ] && down_since=$SECONDS
+    [ $((SECONDS - down_since)) -ge "$grace" ] && break   # server is gone: stop
   fi
   sleep "$interval" &
   sleeper=$!

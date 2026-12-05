@@ -45,6 +45,23 @@ Links:
 ln -s /home/klacointe/dotfiles/gitconfig /home/klacointe/.gitconfig
 ```
 
+## GitLab CLI (glab)
+
+```sh
+make install_glab   # pinned GLAB_VERSION, checksum-verified, into ~/bin
+make symlinks       # links ~/.config/glab-cli/config.yml -> glab/config.yml
+glab auth login --hostname gitlab.com --web --git-protocol ssh
+```
+
+`glab/config.yml` is versioned, so the token must never land in it. glab
+stores it in the OS keyring (gnome-keyring) by default: never pass
+`--insecure-storage`, and if no keyring is available glab silently falls back
+to the config file. Check with `glab auth status` (it should say `(keyring)`)
+and make sure `glab/config.yml` has no `token:` value.
+
+`--web` is needed when the shell is not a TTY (e.g. Claude Code's `!`);
+in a real terminal plain `glab auth login` works too.
+
 ## Retrieve config files
 
 ```sh

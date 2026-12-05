@@ -60,6 +60,8 @@ symlinks:
 	-ln -snf ~/dotfiles/herdr/config.toml ~/.config/herdr/config.toml
 	-mkdir -p ~/.config/cockpit
 	-ln -snf ~/dotfiles/cockpit/config.json ~/.config/cockpit/config.json
+	-mkdir -p ~/.config/glab-cli
+	-ln -snf ~/dotfiles/glab/config.yml ~/.config/glab-cli/config.yml
 	@if command -v herdr >/dev/null 2>&1; then \
 		herdr integration install claude; \
 		herdr integration install opencode; \
@@ -98,6 +100,24 @@ update_subtrees:
 install_iptvnator:
 	-~/dotfiles/bin/install_iptvnator
 
+# --- GitLab CLI ---------------------------------------------------------------
+# Token goes in the keyring (glab's default when one is available; never pass
+# --insecure-storage), never in glab/config.yml, which is versioned.
+
+GLAB_VERSION := 1.135.0
+GLAB_TARBALL := glab_$(GLAB_VERSION)_linux_amd64.tar.gz
+GLAB_URL := https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/packages/generic/glab/$(GLAB_VERSION)
+
+install_glab:
+	rm -rf /tmp/glab-install && mkdir -p /tmp/glab-install
+	curl -sSfL -o /tmp/glab-install/$(GLAB_TARBALL) "$(GLAB_URL)/$(GLAB_TARBALL)"
+	curl -sSfL -o /tmp/glab-install/checksums.txt "$(GLAB_URL)/checksums.txt"
+	cd /tmp/glab-install && grep " $(GLAB_TARBALL)$$" checksums.txt | sha256sum -c -
+	tar -xzf /tmp/glab-install/$(GLAB_TARBALL) -C /tmp/glab-install bin/glab
+	mkdir -p ~/bin && install -m 755 /tmp/glab-install/bin/glab ~/bin/glab
+	rm -rf /tmp/glab-install
+	~/bin/glab version
+
 # --- Credential leak protection --------------------------------------------
 
 GITLEAKS_VERSION := 8.30.1
@@ -124,4 +144,4 @@ scan:
 scan_history:
 	gitleaks git --no-banner -v .
 
-.PHONY: install_gitleaks install_hooks secrets_setup scan scan_history
+.PHONY: install_gitleaks install_hooks secrets_setup scan scan_history install_glab

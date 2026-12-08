@@ -25,6 +25,7 @@ approved, resolved or pushed without your approval.
 | `PgUp` / `PgDn` | move 6 PRs (`PAGE_STEP` in `ui.py`) |
 | `g` / `G`, `Home` / `End` | first / last PR |
 | `/` | filter (`↵` keeps it, `Esc` clears it) |
+| `d` | hide / show draft PRs in both views (remembered in `~/.cache/review-queue-prefs.json`) |
 | `h` | expand / collapse the bots section (requested) |
 | `R` (or `ctrl+r`) | refresh both views |
 | `w` | reload the list (restart it in place, same view; picks up code changes) |

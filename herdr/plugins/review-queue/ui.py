@@ -34,6 +34,30 @@ MODES = ("requested", "mine")   # the two views of the one list; Tab toggles, 1 
 def cache_path(mode):
     return os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")),
                         "review-queue-mine.json" if mode == "mine" else "review-queue.json")
+
+
+# UI choices kept across reloads (w), crash restarts and reboots: {"hide_drafts": bool}
+PREFS = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "review-queue-prefs.json")
+
+
+def load_prefs():
+    try:
+        with open(PREFS) as f:
+            prefs = json.load(f)
+        return prefs if isinstance(prefs, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_prefs(prefs):
+    try:
+        os.makedirs(os.path.dirname(PREFS), exist_ok=True)
+        with open(PREFS, "w") as f:
+            json.dump(prefs, f)
+    except OSError:
+        pass  # the toggle still works for this run
+
+
 # Nerd Font glyphs (the terminal font is a Nerd Font)
 I_PR, I_EYE, I_USER, I_BOT = "\uf407", "\uf06e", "\uf007", "\U000f06a9"   # bot: nf-md-robot
 I_OK, I_DRAFT, I_SYNC, I_FILTER, I_WARN = "\uf00c", "\uf040", "\uf021", "\uf0b0", "\uf071"
@@ -47,8 +71,8 @@ SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 # falls back to the PR keys too.
 HINTS_PR_MINE = (("↵", "fix"), ("r", "review"), ("a", "analyze"), ("c", "comments"), ("f", "fix CI"), ("o", "github"), ("y", "copy"))
 HINTS_PR = (("↵ r", "review"), ("a", "analyze"), ("c", "comments"), ("f", "fix CI"), ("o", "github"), ("y", "copy"))
-HINTS_LIST_MINE = (("tab", "switch view (requested | mine)"), ("/", "filter"), ("R", "refresh"), ("w", "reload"), ("?", "legend"), ("q", "quit"))
-HINTS_LIST = (("tab", "switch view (requested | mine)"), ("/", "filter"), ("h", "bots"), ("R", "refresh"), ("w", "reload"), ("?", "legend"), ("q", "quit"))
+HINTS_LIST_MINE = (("tab", "switch view (requested | mine)"), ("/", "filter"), ("d", "drafts"), ("R", "refresh"), ("w", "reload"), ("?", "legend"), ("q", "quit"))
+HINTS_LIST = (("tab", "switch view (requested | mine)"), ("/", "filter"), ("d", "drafts"), ("h", "bots"), ("R", "refresh"), ("w", "reload"), ("?", "legend"), ("q", "quit"))
 I_COIN, I_USD = "\uf2db", "\uf155"   # tokens (microchip), dollar
 I_SEARCH, I_REPLY, I_WRENCH, I_LINK, I_COPY, I_PLAY, I_GLOBE = "\uf002", "\uf112", "\uf0ad", "\uf0c1", "\uf0c5", "\uf04b", "\uf0ac"
 PANEL_H = 6   # detail panel above the footer: rule, title, link, status, buttons, spacer
@@ -337,6 +361,7 @@ class State:
         self.filter = ""
         self.typing = False
         self.hide_bots = True   # bots start collapsed to one header line (h expands)
+        self.hide_drafts = bool(load_prefs().get("hide_drafts"))   # d toggles, in both views
         self.opened = set()
         self.msg = ""
         self.msg_at = 0.0
@@ -399,7 +424,7 @@ class State:
         out = []
         if self.mine:
             for kind, title in MINE_GROUPS:
-                group = [p for p in self.prs if bucket(p) == kind
+                group = [p for p in self.prs if bucket(p) == kind and not (self.hide_drafts and p["isDraft"])
                          and (not q or q in f'{p["repo"]} {p["title"]} {p["who"]} {p["number"]}'.lower())]
                 if group:
                     out.append(("head", f"{title} ({len(group)})", kind))
@@ -408,6 +433,7 @@ class State:
         for kind, title in (("human", "Needs your review"), ("follow", "Reviewed by you"), ("bot", "Bots")):
             group = [p for p in self.prs
                      if ("bot" if p["bot"] else "follow" if p.get("follow") else "human") == kind
+                     and not (self.hide_drafts and p["isDraft"])
                      and (not q or q in f'{p["repo"]} {p["title"]} {p["who"]} {p["number"]}'.lower())]
             if group and kind == "bot" and self.hide_bots:
                 out.append(("head", f"{title} ({len(group)})  \u25b8 h to expand", kind))
@@ -641,6 +667,9 @@ def main(stdscr):
             chips = [(I_USER, GREEN, f"{humans}" + (" to review" if wide else "")),
                      (I_EYE, YEL, f"{nfollow}" + (" follow-up" if wide else "")),
                      (I_BOT, MAG, f"{bots}" + (" bots" if wide else ""))]
+        hidden = sum(1 for p in st.prs if p["isDraft"]) if st.hide_drafts else 0
+        if hidden:   # the d filter is on: say how many drafts it hides
+            chips.append((I_DRAFT, DIM, f"{hidden}" + (" drafts hidden" if wide else " hidden")))
         if st.usage:   # tokens and price of the Claude sessions started from this list
             used = (sum(t for t, _ in st.usage.values()), sum(c for _, c in st.usage.values()))
             chips.append((I_COIN, CYAN, fmt_usage(*used, icons=True)))
@@ -789,7 +818,14 @@ def main(stdscr):
             for n in range(body_h):
                 put(2 + n, w - 1, "█" if thumb_y <= n < thumb_y + thumb_h else "│", DIM)
         if not rows:
-            msg = f"{spin}  loading…" if st.loading else (f"{I_OK}  nothing waiting for your review" if not st.filter else "no match")
+            if st.loading:
+                msg = f"{spin}  loading…"
+            elif st.filter:
+                msg = "no match"
+            elif hidden:
+                msg = f"{I_DRAFT}  {hidden} draft{'s' * (hidden > 1)} hidden (d to show)"
+            else:
+                msg = f"{I_OK}  nothing waiting for your review"
             put(max(3, h // 2), max(2, (w - len(msg)) // 2), msg, DIM)
 
         if panel_h:
@@ -849,6 +885,7 @@ def main(stdscr):
         else:
             x = 1
             hints = (HINTS_LIST_MINE if st.mine else HINTS_LIST)
+            hints = tuple((k, ("show drafts" if st.hide_drafts else "hide drafts") if k == "d" else l) for k, l in hints)
             if not panel_h and sel_pr:   # no PR panel: its keys go in the footer, before the list ones
                 hints = (HINTS_PR_MINE if st.mine else HINTS_PR) + hints
             for key, label in hints:
@@ -965,6 +1002,10 @@ def main(stdscr):
             st.legend = not st.legend
         elif ch == ord("h"):
             st.hide_bots = not st.hide_bots
+        elif ch == ord("d"):   # hide / show drafts in both views; kept in PREFS
+            st.hide_drafts = not st.hide_drafts
+            save_prefs({**load_prefs(), "hide_drafts": st.hide_drafts})
+            st.flash("drafts hidden" if st.hide_drafts else "drafts shown")
         elif ch == 27:
             st.filter = ""
 

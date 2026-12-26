@@ -50,6 +50,7 @@ ln -s /home/klacointe/dotfiles/gitconfig /home/klacointe/.gitconfig
 ```sh
 make install_glab   # pinned GLAB_VERSION, checksum-verified, into ~/bin
 make symlinks       # links ~/.config/glab-cli/config.yml -> glab/config.yml
+make glab_filter    # hides the dates glab rewrites from git; re-run on each clone
 glab auth login --hostname gitlab.com --web --git-protocol ssh
 ```
 

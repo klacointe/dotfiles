@@ -1,0 +1,2 @@
+# Filter defined by `make glab_filter`
+glab/config.yml filter=glab-config

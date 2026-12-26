@@ -118,6 +118,14 @@ install_glab:
 	rm -rf /tmp/glab-install
 	~/bin/glab version
 
+# glab rewrites these two dates in its config on its own: the clean filter pins
+# them in what git sees, so only real config changes show up in the diff.
+# The filter is local config, not versioned (.gitattributes only names it):
+# re-run this on every machine and after every fresh clone.
+glab_filter:
+	git -C ~/dotfiles config filter.glab-config.clean "sed -E 's/^( *(last_update_check_timestamp|oauth2_expiry_date): ).*/\\1\"1970-01-01T00:00:00Z\"/'"
+	@printf 'filter enabled: %s\n' "$$(git -C ~/dotfiles config filter.glab-config.clean)"
+
 # --- Credential leak protection --------------------------------------------
 
 GITLEAKS_VERSION := 8.30.1
@@ -144,4 +152,4 @@ scan:
 scan_history:
 	gitleaks git --no-banner -v .
 
-.PHONY: install_gitleaks install_hooks secrets_setup scan scan_history install_glab
+.PHONY: install_gitleaks install_hooks secrets_setup scan scan_history install_glab glab_filter

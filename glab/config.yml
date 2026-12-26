@@ -24,7 +24,7 @@ glamour_style_auto_migrated: true
 # Setting the environment variable to true also forces a check, bypassing the once-a-day interval.
 check_update: true
 # Last update check timestamp, used for checking when the last update check was performed.
-last_update_check_timestamp: "2026-12-05T22:57:02+01:00"
+last_update_check_timestamp: "1970-01-01T00:00:00Z"
 # Show a one-time post-upgrade banner pointing at 'glab whatsnew' when a new version is detected. Not shown when standard error is not a terminal, or when 'CI' or 'GITLAB_CI' is true. Set 'GLAB_SHOW_WHATS_NEW=false' to turn it off.
 show_whats_new: true
 # Last glab version a post-upgrade banner was shown for (automatically set).
@@ -150,5 +150,5 @@ hosts:
         #   valueFromEnv: MY_SECRET_VALUE
         custom_headers: []
         is_oauth2: "true"
-        oauth2_expiry_date: "2026-12-06T00:58:44+01:00"
+        oauth2_expiry_date: "1970-01-01T00:00:00Z"
         git_protocol: ssh

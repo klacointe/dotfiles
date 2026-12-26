@@ -1,0 +1,32 @@
+#!/bin/bash
+# i3bar workspace_command: list every workspace named in the i3 config, even
+# the empty ones, which i3 itself does not keep.
+print_workspaces() {
+  jq -nc \
+    --argjson open "$(i3-msg -t get_workspaces)" \
+    --argjson outputs "$(i3-msg -t get_outputs)" \
+    --arg config "$(i3-msg -t get_config)" '
+    ([$outputs[] | select(.active)] | (map(select(.primary)) + .)[0].name) as $default
+    | [$outputs[] | select(.active) | .name] as $active
+    | [$config | scan("(?m)^set (\\$ws[0-9]+) (([0-9]+):.*)$")
+       | {var: .[0], name: .[1], num: (.[2] | tonumber)}]
+    | map(. as $w | select(any($open[]; .name == $w.name) | not)
+        | ([$config | scan("(?m)^workspace (\\$ws[0-9]+) output (\\S+)$")
+            | select(.[0] == $w.var) | .[1]][0]) as $out
+        | {id: .num, num, name, visible: false, focused: false, urgent: false,
+           rect: {x: 0, y: 0, width: 0, height: 0},
+           output: (if $out != null and ($active | index($out)) != null then $out else $default end)})
+    | . + $open
+    | sort_by(if .num < 0 then infinite else .num end)'
+}
+
+print_workspaces
+i3-msg -t subscribe -m '["workspace", "output"]' | while read -r event; do
+  print_workspaces
+  # On reload, i3bar may refresh its own list after ours and drop the empty
+  # workspaces: send the list again once it has settled.
+  if [[ $event == *'"change":"reload"'* ]]; then
+    sleep 0.5
+    print_workspaces
+  fi
+done

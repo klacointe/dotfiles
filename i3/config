@@ -217,6 +217,7 @@ bindsym $mod+d mode "resize"
 # finds out, if available)
 bar {
   status_command i3status
+  workspace_command ~/dotfiles/bin/i3bar_workspaces
 }
 
 # Start some applications

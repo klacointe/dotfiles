@@ -66,13 +66,15 @@ in a real terminal plain `glab auth login` works too.
 ## Cockpit
 
 `make symlinks` links `cockpit/config.json`. Routines stay out of this public
-repo: they live in `private/`, which git ignores, so copy them over from a
-backup, then link their folder by hand:
+repo: they live in a private one, `claude-skills`, cloned as `~/.claude/skills`
+(which must be empty or missing):
 
 ```sh
-mkdir -p ~/dotfiles/private/cockpit/routines ~/.config/cockpit
-ln -snf ~/dotfiles/private/cockpit/routines ~/.config/cockpit/routines
+git clone git@github.com:klacointe/claude-skills ~/.claude/skills
+make symlinks
 ```
+
+`make symlinks` links the routines only when that clone is there.
 
 ## Retrieve config files
 

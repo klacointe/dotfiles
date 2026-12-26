@@ -61,6 +61,13 @@ symlinks:
 	-ln -snf ~/dotfiles/herdr/config.toml ~/.config/herdr/config.toml
 	-mkdir -p ~/.config/cockpit
 	-ln -snf ~/dotfiles/cockpit/config.json ~/.config/cockpit/config.json
+	@if [ ! -d ~/.claude/skills/.git ] || [ ! -d ~/.claude/skills/cockpit-routines ]; then \
+		echo "cockpit routines not linked: clone claude-skills into ~/.claude/skills first (see README)"; \
+	elif [ -d ~/.config/cockpit/routines ] && [ ! -L ~/.config/cockpit/routines ]; then \
+		echo "cockpit routines not linked: ~/.config/cockpit/routines is a real folder, move its files first"; \
+	else \
+		ln -snf ~/.claude/skills/cockpit-routines ~/.config/cockpit/routines; \
+	fi
 	-mkdir -p ~/.config/glab-cli
 	-ln -snf ~/dotfiles/glab/config.yml ~/.config/glab-cli/config.yml
 	@if command -v herdr >/dev/null 2>&1; then \

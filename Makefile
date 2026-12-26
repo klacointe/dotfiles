@@ -24,52 +24,55 @@ install_deps:
 
 symlinks_server:
 	-mkdir -p ~/.config
-	-ln -snf ~/dotfiles/bashrc ~/.bashrc
-	-ln -snf ~/dotfiles/zsh ~/.zsh
-	-ln -snf ~/.zsh/zshrc ~/.zshrc
-	-ln -snf ~/dotfiles/zsh/zprofile ~/.zprofile
+	-@$(call link,~/dotfiles/bashrc,~/.bashrc)
+	-@$(call link,~/dotfiles/zsh,~/.zsh)
+	-@$(call link,~/.zsh/zshrc,~/.zshrc)
+	-@$(call link,~/dotfiles/zsh/zprofile,~/.zprofile)
 	#-ln -snf ~/dotfiles/vim ~/.vim
-	-ln -snf ~/dotfiles/nvim ~/.config/nvim
+	-@$(call link,~/dotfiles/nvim,~/.config/nvim)
 	-mkdir -p ~/.vim
-	-ln -snf ~/dotfiles/nvim/autoload ~/.vim/autoload
-	-ln -snf ~/dotfiles/vim/vimrc ~/.vimrc
-	-ln -snf ~/dotfiles/tmux ~/.tmux
-	-ln -snf ~/dotfiles/tmux/tmux.conf ~/.tmux.conf
-	-ln -snf ~/dotfiles/gitconfig ~/.gitconfig
+	-@$(call link,~/dotfiles/nvim/autoload,~/.vim/autoload)
+	-@$(call link,~/dotfiles/vim/vimrc,~/.vimrc)
+	-@$(call link,~/dotfiles/tmux,~/.tmux)
+	-@$(call link,~/dotfiles/tmux/tmux.conf,~/.tmux.conf)
+	-@$(call link,~/dotfiles/gitconfig,~/.gitconfig)
+
+# $(call link,source,destination): replaces a symlink, never a real file or folder.
+link = if [ -e $(2) ] && [ ! -L $(2) ]; then \
+	echo "kept $(2): a real file, not replaced by a link to $(1)"; \
+	else ln -snf $(1) $(2); fi
 
 symlinks:
 	-mkdir -p ~/.config
-	-ln -snf ~/dotfiles/profile ~/.profile
-	-ln -snf ~/dotfiles/Xsession ~/.Xsession
-	-ln -snf ~/dotfiles/zsh ~/.zsh
-	-ln -snf ~/.zsh/zshrc ~/.zshrc
-	-ln -snf ~/dotfiles/zsh/zprofile ~/.zprofile
-	-ln -snf ~/dotfiles/bashrc ~/.bashrc
-	-ln -snf ~/dotfiles/tmux ~/.tmux
-	-ln -snf ~/dotfiles/tmux/tmux.conf ~/.tmux.conf
+	-@$(call link,~/dotfiles/profile,~/.profile)
+	-@$(call link,~/dotfiles/Xsession,~/.Xsession)
+	-@$(call link,~/dotfiles/zsh,~/.zsh)
+	-@$(call link,~/.zsh/zshrc,~/.zshrc)
+	-@$(call link,~/dotfiles/zsh/zprofile,~/.zprofile)
+	-@$(call link,~/dotfiles/bashrc,~/.bashrc)
+	-@$(call link,~/dotfiles/tmux,~/.tmux)
+	-@$(call link,~/dotfiles/tmux/tmux.conf,~/.tmux.conf)
 	#-ln -snf ~/dotfiles/vim ~/.vim
 	#-ln -snf ~/.vim/vimrc ~/.vimrc
-	-ln -snf ~/dotfiles/nvim ~/.config/nvim
+	-@$(call link,~/dotfiles/nvim,~/.config/nvim)
 	-mkdir -p ~/.vim
 	#-ln -snf ~/dotfiles/nvim/autoload ~/.vim/autoload
-	-ln -snf ~/dotfiles/vim/vimrc ~/.vimrc
-	-ln -snf ~/dotfiles/gitconfig ~/.gitconfig
+	-@$(call link,~/dotfiles/vim/vimrc,~/.vimrc)
+	-@$(call link,~/dotfiles/gitconfig,~/.gitconfig)
 	-mkdir -p ~/.local/bin
-	-ln -snf ~/dotfiles/herdr/plugins/review-queue/review-queue ~/.local/bin/review-queue
-	-ln -snf ~/dotfiles/bin/gnome-control-center ~/.local/bin/gnome-control-center
+	-@$(call link,~/dotfiles/herdr/plugins/review-queue/review-queue,~/.local/bin/review-queue)
+	-@$(call link,~/dotfiles/bin/gnome-control-center,~/.local/bin/gnome-control-center)
 	-mkdir -p ~/.config/herdr
-	-ln -snf ~/dotfiles/herdr/config.toml ~/.config/herdr/config.toml
+	-@$(call link,~/dotfiles/herdr/config.toml,~/.config/herdr/config.toml)
 	-mkdir -p ~/.config/cockpit
-	-ln -snf ~/dotfiles/cockpit/config.json ~/.config/cockpit/config.json
+	-@$(call link,~/dotfiles/cockpit/config.json,~/.config/cockpit/config.json)
 	@if [ ! -d ~/.claude/skills/.git ] || [ ! -d ~/.claude/skills/cockpit-routines ]; then \
 		echo "cockpit routines not linked: clone claude-skills into ~/.claude/skills first (see README)"; \
-	elif [ -d ~/.config/cockpit/routines ] && [ ! -L ~/.config/cockpit/routines ]; then \
-		echo "cockpit routines not linked: ~/.config/cockpit/routines is a real folder, move its files first"; \
 	else \
-		ln -snf ~/.claude/skills/cockpit-routines ~/.config/cockpit/routines; \
+		$(call link,~/.claude/skills/cockpit-routines,~/.config/cockpit/routines); \
 	fi
 	-mkdir -p ~/.config/glab-cli
-	-ln -snf ~/dotfiles/glab/config.yml ~/.config/glab-cli/config.yml
+	-@$(call link,~/dotfiles/glab/config.yml,~/.config/glab-cli/config.yml)
 	@if command -v herdr >/dev/null 2>&1; then \
 		herdr integration install claude; \
 		herdr integration install opencode; \
@@ -80,17 +83,17 @@ symlinks:
 	else \
 		echo "herdr not installed, skipping integrations"; \
 	fi
-	-ln -snf ~/dotfiles/i3 ~/.config/i3
-	-ln -snf ~/dotfiles/i3status ~/.config/i3status
-	-ln -snf ~/dotfiles/ghostty ~/.config/ghostty
-	-ln -snf ~/dotfiles/Xdefaults ~/.Xdefaults
-	-ln -snf ~/dotfiles/setxkbmaprc ~/.setxkbmaprc
-	-ln -snf ~/dotfiles/gemrc ~/.gemrc
+	-@$(call link,~/dotfiles/i3,~/.config/i3)
+	-@$(call link,~/dotfiles/i3status,~/.config/i3status)
+	-@$(call link,~/dotfiles/ghostty,~/.config/ghostty)
+	-@$(call link,~/dotfiles/Xdefaults,~/.Xdefaults)
+	-@$(call link,~/dotfiles/setxkbmaprc,~/.setxkbmaprc)
+	-@$(call link,~/dotfiles/gemrc,~/.gemrc)
 	#-ln -snf ~/dotfiles/base16-shell ~/.base16-shell
 	#-ln -snf ~/dotfiles/irbrc ~/.irbrc
 	#-ln -snf ~/dotfiles/awesome ~/.config/awesome
 	-mkdir -p ~/.claude
-	-ln -snf ~/dotfiles/claude/CLAUDE.md ~/.claude/CLAUDE.md
+	-@$(call link,~/dotfiles/claude/CLAUDE.md,~/.claude/CLAUDE.md)
 	-base16_porple
 
 init_subtrees:

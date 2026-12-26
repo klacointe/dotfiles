@@ -1,7 +1,7 @@
 #!/bin/bash
 # i3bar workspace_command: list every workspace named in the i3 config, even
 # the empty ones, which i3 itself does not keep, except these:
-hidden_when_empty='["9:settings"]'
+hidden_when_empty='["5:slack", "6:chat", "7:video", "9:settings"]'
 
 print_workspaces() {
   jq -nc \

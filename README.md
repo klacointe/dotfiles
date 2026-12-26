@@ -63,6 +63,17 @@ and make sure `glab/config.yml` has no `token:` value.
 `--web` is needed when the shell is not a TTY (e.g. Claude Code's `!`);
 in a real terminal plain `glab auth login` works too.
 
+## Cockpit
+
+`make symlinks` links `cockpit/config.json`. Routines stay out of this public
+repo: they live in `private/`, which git ignores, so copy them over from a
+backup, then link their folder by hand:
+
+```sh
+mkdir -p ~/dotfiles/private/cockpit/routines ~/.config/cockpit
+ln -snf ~/dotfiles/private/cockpit/routines ~/.config/cockpit/routines
+```
+
 ## Retrieve config files
 
 ```sh

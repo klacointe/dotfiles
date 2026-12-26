@@ -56,6 +56,7 @@ symlinks:
 	-ln -snf ~/dotfiles/gitconfig ~/.gitconfig
 	-mkdir -p ~/.local/bin
 	-ln -snf ~/dotfiles/herdr/plugins/review-queue/review-queue ~/.local/bin/review-queue
+	-ln -snf ~/dotfiles/bin/gnome-control-center ~/.local/bin/gnome-control-center
 	-mkdir -p ~/.config/herdr
 	-ln -snf ~/dotfiles/herdr/config.toml ~/.config/herdr/config.toml
 	-mkdir -p ~/.config/cockpit

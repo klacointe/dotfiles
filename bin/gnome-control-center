@@ -1,0 +1,3 @@
+#!/bin/sh
+# GNOME Settings refuses to start outside GNOME: pretend we are in it.
+XDG_CURRENT_DESKTOP=GNOME exec /usr/bin/gnome-control-center "$@"

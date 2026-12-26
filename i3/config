@@ -58,7 +58,7 @@ assign [class="discord"] $ws6
 assign [class="whatsapp-desktop-client"] $ws6
 assign [class="vlc"] $ws7
 assign [class="yuki-iptv"] $ws7
-assign [class="Gnome-control-center"] $ws9
+assign [class="(?i)^(gnome-control-center|org\.gnome\.settings)$"] $ws9
 assign [class="Pavucontrol"] $ws9
 
 # Use Mouse+$mod to drag floating windows to their wanted position

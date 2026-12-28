@@ -16,6 +16,7 @@ approved, resolved or pushed without your approval.
 | `1` / `2` | jump to requested / mine |
 | `↵` | review (re-review if you follow it); on mine: fix CI, else address comments, else open on GitHub |
 | `r` | review (re-review if you follow it) |
+| `p` | review a PR that is not in the list: type or paste its URL, `repo#123` (WTTJ) or `owner/repo#123` (`↵` starts, `Esc` cancels) |
 | `a` | analyze the PR |
 | `c` | address unresolved comments |
 | `f` | fix failing CI |

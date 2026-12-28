@@ -71,8 +71,8 @@ SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 # falls back to the PR keys too.
 HINTS_PR_MINE = (("↵", "fix"), ("r", "review"), ("a", "analyze"), ("c", "comments"), ("f", "fix CI"), ("o", "github"), ("y", "copy"))
 HINTS_PR = (("↵ r", "review"), ("a", "analyze"), ("c", "comments"), ("f", "fix CI"), ("o", "github"), ("y", "copy"))
-HINTS_LIST_MINE = (("tab", "switch view (requested | mine)"), ("/", "filter"), ("d", "drafts"), ("R", "refresh"), ("w", "reload"), ("?", "legend"), ("q", "quit"))
-HINTS_LIST = (("tab", "switch view (requested | mine)"), ("/", "filter"), ("d", "drafts"), ("h", "bots"), ("R", "refresh"), ("w", "reload"), ("?", "legend"), ("q", "quit"))
+HINTS_LIST_MINE = (("tab", "switch view (requested | mine)"), ("p", "review a PR"), ("/", "filter"), ("d", "drafts"), ("R", "refresh"), ("w", "reload"), ("?", "legend"), ("q", "quit"))
+HINTS_LIST = (("tab", "switch view (requested | mine)"), ("p", "review a PR"), ("/", "filter"), ("d", "drafts"), ("h", "bots"), ("R", "refresh"), ("w", "reload"), ("?", "legend"), ("q", "quit"))
 I_COIN, I_USD = "\uf2db", "\uf155"   # tokens (microchip), dollar
 I_SEARCH, I_REPLY, I_WRENCH, I_LINK, I_COPY, I_PLAY, I_GLOBE = "\uf002", "\uf112", "\uf0ad", "\uf0c1", "\uf0c5", "\uf04b", "\uf0ac"
 PANEL_H = 6   # detail panel above the footer: rule, title, link, status, buttons, spacer
@@ -84,6 +84,8 @@ TYPE_ATTR = {"feat": "green", "fix": "red", "refactor": "blue", "perf": "blue", 
              "test": "cyan", "build": "dim", "revert": "red", "style": "dim"}
 PREFIX_RE = re.compile(r"^(\w+)(\([^)]*\))?(!)?:\s*")
 TICKET_RE = re.compile(r"\s*\[([A-Z][A-Z0-9]+-\d+)\]\s*$")
+PR_REF_RE = re.compile(r"(?:(?:https?://)?(?:www\.)?github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/pull/([0-9]+)(?:[/?#].*)?"
+                       r"|(?:([A-Za-z0-9_.-]+)/)?([A-Za-z0-9_.-]+)#([0-9]+))")
 FIELDS = "repository,number,title,author,url,updatedAt,isDraft"
 
 
@@ -100,6 +102,16 @@ def age(iso):
 def age_seconds(iso):
     t = datetime.fromisoformat(iso.replace("Z", "+00:00"))
     return (datetime.now(timezone.utc) - t).total_seconds()
+
+
+def parse_pr_ref(text):
+    """PR typed in the p prompt (URL, owner/repo#N or repo#N) -> {"url", "repo", "number"}, or None.
+    The URL is rebuilt from the matched parts, never passed through: the engine types it into a shell."""
+    m = PR_REF_RE.fullmatch(text.strip())
+    if not m:
+        return None
+    owner, repo, number = (m.group(1), m.group(2), m.group(3)) if m.group(1) else (m.group(4) or OWNER, m.group(5), m.group(6))
+    return {"url": f"https://github.com/{owner}/{repo}/pull/{int(number)}", "repo": repo, "number": int(number)}
 
 
 def trunc(s, n):
@@ -360,11 +372,13 @@ class State:
         self.views = {m: View() for m in MODES}
         self.filter = ""
         self.typing = False
+        self.pr_input = None   # text of the p prompt (review a PR that is not listed), None when closed
         self.hide_bots = True   # bots start collapsed to one header line (h expands)
         self.hide_drafts = bool(load_prefs().get("hide_drafts"))   # d toggles, in both views
         self.opened = set()
         self.msg = ""
         self.msg_at = 0.0
+        self.msg_ok = True
         self.last_click = (None, 0.0)
         self.sessions = {}
         self.sessions_at = 0.0
@@ -415,8 +429,8 @@ class State:
         finally:
             view.loading = False
 
-    def flash(self, text):
-        self.msg, self.msg_at = text, time.time()
+    def flash(self, text, ok=True):
+        self.msg, self.msg_at, self.msg_ok = text, time.time(), ok
 
     def rows(self):
         """Visible rows: ('head', text, kind) or ('pr', pr). kinds: human, follow, bot."""
@@ -684,7 +698,14 @@ def main(stdscr):
         for text, attr in segs:
             put(0, x, text, attr | SEL)
             x += len(text)
-        if st.error:
+        if st.pr_input is not None:
+            prompt = f"{I_PLAY} review PR: "
+            put(1, 1, prompt, GREEN | curses.A_BOLD)
+            room = max(1, w - len(prompt) - 3)   # a long URL keeps its end (the PR number) visible
+            put(1, 1 + len(prompt), st.pr_input[-room:] + "▏", curses.A_BOLD)
+            if not st.pr_input:
+                put(1, 3 + len(prompt), "URL, repo#123 or owner/repo#123  (↵ start, esc cancel)", DIM)
+        elif st.error:
             put(1, 1, f"{I_WARN} {st.error} (showing the last list)", RED)
         elif st.filter or st.typing:
             put(1, 1, f"{I_FILTER} {st.filter}{'▏' if st.typing else ''}", YEL | curses.A_BOLD)
@@ -881,7 +902,7 @@ def main(stdscr):
         # footer: highlighted keys; transient message wins for a few seconds
         put(h - 1, 0, " " * w, SEL)
         if st.msg and time.time() - st.msg_at < 4:
-            put(h - 1, 1, f" {I_OK} {st.msg} ", GREEN | SEL | curses.A_BOLD)
+            put(h - 1, 1, f" {I_OK if st.msg_ok else I_WARN} {st.msg} ", (GREEN if st.msg_ok else RED) | SEL | curses.A_BOLD)
         else:
             x = 1
             hints = (HINTS_LIST_MINE if st.mine else HINTS_LIST)
@@ -908,6 +929,26 @@ def main(stdscr):
 
         ch = stdscr.getch()
         if ch == -1:
+            continue
+
+        if st.pr_input is not None:
+            if ch in (10, 13):
+                pr = parse_pr_ref(st.pr_input)
+                if pr:
+                    st.pr_input = None
+                    start(pr, "review")
+                elif st.pr_input.strip():
+                    st.flash("not a PR: use a GitHub PR URL, repo#123 or owner/repo#123", ok=False)
+                else:
+                    st.pr_input = None
+            elif ch == 27:
+                st.pr_input = None
+            elif ch in (curses.KEY_BACKSPACE, 127, 8):
+                st.pr_input = st.pr_input[:-1]
+            elif ch == 21:   # ctrl+u
+                st.pr_input = ""
+            elif 32 <= ch < 127:
+                st.pr_input += chr(ch)
             continue
 
         if st.typing:
@@ -996,6 +1037,8 @@ def main(stdscr):
             curses.endwin()
             args = [a for a in sys.argv[1:] if a != "--mine"] + (["--mine"] if st.mine else [])
             os.execv(sys.executable, [sys.executable, os.path.realpath(__file__)] + args)
+        elif ch == ord("p"):   # review any PR, listed or not
+            st.pr_input = ""
         elif ch == ord("/"):
             st.typing = True
         elif ch == ord("?"):

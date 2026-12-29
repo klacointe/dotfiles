@@ -1,0 +1,17 @@
+id = "wttj.release-queue"
+name = "Release queue"
+version = "0.1.0"
+min_herdr_version = "0.9.0"
+description = "Production apps with a pending release: a tag not deployed yet, or an open release-please PR"
+platforms = ["linux"]
+
+# After a reboot/server start: run the list again in the releases space.
+[[startup]]
+command = ["bash", "release-queue", "--restore"]
+
+# prefix+shift+v (see ~/dotfiles/herdr/config.toml)
+[[actions]]
+id = "focus"
+title = "Releases space"
+contexts = ["workspace"]
+command = ["bash", "release-queue", "--focus"]

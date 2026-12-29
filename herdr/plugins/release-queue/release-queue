@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Engine for the release-queue plugin (the list itself is ui.py).
+#
+#   release-queue            run the list in this pane (restarted if it crashes; q quits)
+#   release-queue --focus    go to the "releases" space, creating it and starting the list if needed
+#   release-queue --restore  (startup hook) start the list in the "releases" space, without moving the focus
+set -uo pipefail
+
+ROOT="$HOME/dev/WTTJ"
+NAME="releases"
+LABEL=$'\uf135'"  $NAME"   # rocket; same "<icon>  <name>" as in cockpit/config.json
+SELF="$(readlink -f "$0")"
+HERE="$(dirname "$SELF")"
+herdr="${HERDR_BIN_PATH:-herdr}"
+
+find_space() {
+  "$herdr" workspace list | jq -r --arg n "  $NAME" '[.result.workspaces[] | select(.label | endswith($n))][0].workspace_id // empty'
+}
+
+# Start the list in the space's first pane when that pane is an idle shell. A new shell can take a moment to appear.
+start_list() {  # $1 = workspace id
+  local pane fg
+  pane="$("$herdr" pane list --workspace "$1" | jq -r '.result.panes[0].pane_id // empty')"
+  [ -n "$pane" ] || return 0
+  for _ in $(seq 10); do
+    fg="$("$herdr" pane process-info --pane "$pane" | jq -r '[.result.process_info.foreground_processes[]?.cmdline] | join(" ")')"
+    case "$fg" in
+      *release-queue*) return 0 ;;
+      *zsh*|*bash*) "$herdr" pane run "$pane" "'$SELF'" >/dev/null; return 0 ;;
+      "") sleep 1 ;;
+      *) return 0 ;;   # something else runs there: leave it
+    esac
+  done
+}
+
+ensure_space() {  # prints the workspace id
+  local ws
+  ws="$(find_space)"
+  [ -n "$ws" ] || ws="$("$herdr" workspace create --label "$LABEL" --cwd "$ROOT" --no-focus | jq -r '.result.workspace.workspace_id')"
+  start_list "$ws" >&2
+  printf '%s\n' "$ws"
+}
+
+case "${1:-}" in
+  --focus)
+    ws="$(ensure_space)"
+    "$herdr" workspace focus "$ws" >/dev/null ;;
+  --restore)
+    # Cockpit creates its pinned spaces at startup too: give it time, so the space is not created twice.
+    for _ in $(seq 15); do [ -n "$(find_space)" ] && break; sleep 1; done
+    ensure_space >/dev/null ;;
+  "")
+    printf '\033]2;release-queue\007'   # pane title, shown by cockpit under the space: not the whole path
+    while ! python3 "$HERE/ui.py"; do
+      echo "release-queue exited with an error, restarting in 2s…" >&2
+      sleep 2
+    done ;;
+  *) echo "usage: release-queue [--focus|--restore]" >&2; exit 2 ;;
+esac

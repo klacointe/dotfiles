@@ -77,6 +77,7 @@ symlinks:
 		herdr integration install claude; \
 		herdr integration install opencode; \
 		herdr plugin link ~/dotfiles/herdr/plugins/review-queue; \
+		herdr plugin link ~/dotfiles/herdr/plugins/release-queue; \
 		herdr plugin link ~/dotfiles/herdr/plugins/tab-titles; \
 		herdr plugin link ~/dotfiles/herdr/plugins/pinned-spaces; \
 		herdr plugin link ~/dotfiles/herdr/plugins/agent-meta; \

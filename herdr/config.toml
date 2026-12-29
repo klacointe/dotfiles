@@ -41,6 +41,9 @@ rows = [
     { token = "$routines_bad", fg = "#FF8080" },
     { token = "$routines", dim = true },
     { token = "$review_space", dim = true },
+    # release-queue plugin: counts under the "releases" space
+    { token = "$rel_deploy", fg = "#FFC799" },
+    { token = "$rel_pr", dim = true },
   ],
   # The actions space's sessions, one per line with its state; one waiting for you in the accent colour.
   [{ token = "$act_1", dim = true }, { token = "$act_1_wait", fg = "#FFC799" }],
@@ -137,6 +140,13 @@ key = "prefix+ctrl+r"
 type = "plugin_action"
 command = "wttj.review-queue.refresh"
 description = "reviews: refresh list"
+
+# Releases space: production apps with a tag not deployed yet or an open release-please PR.
+[[keys.command]]
+key = "prefix+shift+v"
+type = "plugin_action"
+command = "wttj.release-queue.focus"
+description = "releases space"
 
 # The palette over the pane in view: every app's items, the week's events, past sessions and cockpit's commands; over a
 # Claude session, a found item can go into it.
